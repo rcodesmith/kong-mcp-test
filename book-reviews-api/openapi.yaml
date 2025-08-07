@@ -1,0 +1,260 @@
+openapi: 3.0.3
+info:
+  title: Book Reviews API
+  description: A FastAPI application for managing books and reviews with spec-first development
+  version: 0.1.0
+  contact:
+    name: Ron Smith
+    email: ron@rpstechnologies.net
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+
+paths:
+  /books:
+    post:
+      summary: Register a new book
+      description: Add a new book to the system
+      operationId: register_book
+      tags:
+        - books
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookCreate'
+      responses:
+        '201':
+          description: Book successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Book with this ISBN already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /books/{isbn}:
+    get:
+      summary: Find book by ISBN
+      description: Retrieve a book by its ISBN
+      operationId: get_book_by_isbn
+      tags:
+        - books
+      parameters:
+        - name: isbn
+          in: path
+          required: true
+          description: The ISBN of the book to retrieve
+          schema:
+            type: string
+            pattern: '^[0-9X-]{10,17}$'
+            example: "9780134757599"
+      responses:
+        '200':
+          description: Book found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '404':
+          description: Book not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /reviews:
+    post:
+      summary: Add a book review
+      description: Add a new review for a book
+      operationId: add_book_review
+      tags:
+        - reviews
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookReviewCreate'
+      responses:
+        '201':
+          description: Review successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookReview'
+        '400':
+          description: Invalid input data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Book not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /books/{isbn}/reviews:
+    get:
+      summary: Get book reviews
+      description: Retrieve all reviews for a specific book by ISBN
+      operationId: get_book_reviews
+      tags:
+        - reviews
+      parameters:
+        - name: isbn
+          in: path
+          required: true
+          description: The ISBN of the book whose reviews to retrieve
+          schema:
+            type: string
+            pattern: '^[0-9X-]{10,17}$'
+            example: "9780134757599"
+      responses:
+        '200':
+          description: List of reviews for the book
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookReview'
+        '404':
+          description: Book not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Genre:
+      type: string
+      enum:
+        - Mystery
+        - Sci-Fi
+        - Fantasy
+        - Drama
+        - Historical
+        - Science
+      description: Book genre categories
+
+    BookCreate:
+      type: object
+      required:
+        - isbn
+        - title
+        - description
+        - genre
+      properties:
+        isbn:
+          type: string
+          description: Unique identifier for the book
+          pattern: '^[0-9X-]{10,17}$'
+          example: "9780134757599"
+        title:
+          type: string
+          description: Title of the book
+          minLength: 1
+          maxLength: 200
+          example: "Clean Architecture"
+        description:
+          type: string
+          description: Description of the book
+          minLength: 1
+          maxLength: 1000
+          example: "A Craftsman's Guide to Software Structure and Design"
+        genre:
+          $ref: '#/components/schemas/Genre'
+
+    Book:
+      allOf:
+        - $ref: '#/components/schemas/BookCreate'
+        - type: object
+          properties:
+            created_at:
+              type: string
+              format: date-time
+              description: Timestamp when the book was registered
+              example: "2024-01-15T10:30:00Z"
+
+    BookReviewCreate:
+      type: object
+      required:
+        - isbn
+        - title
+        - review_text
+        - rating
+      properties:
+        isbn:
+          type: string
+          description: ISBN of the book being reviewed
+          pattern: '^[0-9X-]{10,17}$'
+          example: "9780134757599"
+        title:
+          type: string
+          description: Title of the review
+          minLength: 1
+          maxLength: 100
+          example: "Excellent guide for software architects"
+        review_text:
+          type: string
+          description: The review content
+          minLength: 1
+          maxLength: 2000
+          example: "This book provides comprehensive insights into clean architecture principles..."
+        rating:
+          type: integer
+          description: Numerical rating from 1 to 5
+          minimum: 1
+          maximum: 5
+          example: 5
+
+    BookReview:
+      allOf:
+        - $ref: '#/components/schemas/BookReviewCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              description: Unique identifier for the review
+              example: "review_123"
+            created_at:
+              type: string
+              format: date-time
+              description: Timestamp when the review was created
+              example: "2024-01-15T10:30:00Z"
+
+    Error:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          description: Error message
+          example: "Book not found"
+        code:
+          type: string
+          description: Error code
+          example: "BOOK_NOT_FOUND"
+
+tags:
+  - name: books
+    description: Operations related to book management
+  - name: reviews
+    description: Operations related to book reviews
