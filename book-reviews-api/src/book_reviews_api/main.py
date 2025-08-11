@@ -11,6 +11,8 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+app.openapi_version = "3.0.2"
+
 
 app.add_middleware(
     CORSMiddleware,
